@@ -202,7 +202,7 @@ app/src/main/java/com/va1kyrie/myploomlite/
 
 - 我的个人博客：[**va1kyrie.com**](https://va1kyrie.com)
 - L 站：[**linux.do**](https://linux.do)
-- Web端APP：[**ploom.va1kyrie.com**](https://ploom.va1kyrie.com)
+- Web端（快速使用和ios端）：[**ploom.va1kyrie.com**](https://ploom.va1kyrie.com)
 
 ---
 
