@@ -67,7 +67,7 @@ My Ploom Lite 与日本烟草产业株式会社（JT）及 Ploom 无隶属或授
 
 [查看 App 实录配对动画](docs/pairing-guide.gif)
 
-### H5 Preview 3
+### H5 Preview 4
 
 在 Chromium 的手机尺寸视口中截取。设备与加热页使用模拟的蓝牙回包，统计页使用演示数据。
 
@@ -166,21 +166,23 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory h5
 
 1. 从 App Store 安装 Bluefy，打开系统蓝牙，并在首次提示时允许 Bluefy 使用蓝牙。 [下载 Bluefy](https://apps.apple.com/cn/app/bluefy-web-ble-browser/id1492822055)
 2. 在 Bluefy 的地址栏打开 [My Ploom Lite H5](https://ploom.sanup.cn:4433/#device)。
-3. 让 AURA 的蓝灯慢闪，在网页点「连接 AURA」，然后在 Bluefy 弹出的设备列表里选择烟杆。连接完成后，在「设备」页查看电量和状态，在「加热」页选择配方。 [Bluefy 官方连接指南](https://bluefy.app/guide.html)
+3. 让 AURA 的蓝灯慢闪，在网页点「连接 AURA」，然后在 Bluefy 的附近设备列表中选择 Ploom AURA。连接完成后，在「设备」页查看电量和状态，在「加热」页选择配方。 [Bluefy 官方连接指南](https://bluefy.app/guide.html)
+
+点「连接 AURA」后没有弹出列表时，确认系统蓝牙已开启，并在「设置 → 隐私与安全性 → 蓝牙」允许 Bluefy。返回 Bluefy 重新打开网页后再连接。
 
 #### 用 Docker 部署 H5
 
-将 `MyPloomLite-H5-Preview-3-Docker-amd64.tar.gz` 复制到 x86_64 部署机器，再导入并启动。镜像架构为 `linux/amd64`。
+将 `MyPloomLite-H5-Preview-4-Docker-amd64.tar.gz` 复制到 x86_64 部署机器，再导入并启动。镜像架构为 `linux/amd64`。
 
 ```sh
-docker load -i MyPloomLite-H5-Preview-3-Docker-amd64.tar.gz
-docker run -d --name myploom-h5 -p 127.0.0.1:8080:80 myploom-lite-h5:preview-3
+docker load -i MyPloomLite-H5-Preview-4-Docker-amd64.tar.gz
+docker run -d --name myploom-h5 -p 127.0.0.1:8080:80 myploom-lite-h5:preview-4
 curl -fsS http://127.0.0.1:8080/healthz
 ```
 
 在同一台机器设置反向代理时，把 HTTPS 域名的请求转发到 `http://127.0.0.1:8080`。若反向代理也运行在 Docker 中，将两者放在同一 Docker 网络，并从代理转发到 `http://myploom-h5:80`。手机请用 HTTPS 域名访问页面后再连接蓝牙。
 
-从源码构建时，在仓库根目录执行 `docker buildx build --platform linux/amd64 --load -t myploom-lite-h5:preview-3 h5`，然后用上面的 `docker run` 启动。
+从源码构建时，在仓库根目录执行 `docker buildx build --platform linux/amd64 --load -t myploom-lite-h5:preview-4 h5`，然后用上面的 `docker run` 启动。
 
 ### AURA 第一次配对
 

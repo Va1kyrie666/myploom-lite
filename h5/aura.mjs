@@ -5,6 +5,7 @@ const WRITE = '53654011-a391-4a65-83fa-bc58084aca28';
 const INDICATE = '53654012-a391-4a65-83fa-bc58084aca28';
 const BATTERY_SERVICE = 0x180f;
 const INFO_SERVICE = 0x180a;
+const BLUEFY_SERVICES = [SERVICE, '0000180f-0000-1000-8000-00805f9b34fb', '0000180a-0000-1000-8000-00805f9b34fb'];
 const DEVICE_KEY = 'myploom.h5.device.v1';
 const INFO_FIELDS = { model: 0x2a24, manufacturer: 0x2a29, firmware: 0x2a26, software: 0x2a28 };
 const DECODE_TEXT = new TextDecoder('utf-8', { fatal: true });
@@ -56,14 +57,14 @@ function saveID(storage, id) {
     }
 }
 
-function deadline(promise, ms, signal) {
+function deadline(promise, ms, signal, message = '蓝牙回应超时。') {
     let timer;
     let abort;
     return new Promise((resolve, reject) => {
         abort = () => reject(signal.reason);
         signal.addEventListener('abort', abort, { once: true });
         if (signal.aborted) abort();
-        timer = setTimeout(() => reject(new DOMException('蓝牙回应超时。', 'TimeoutError')), ms);
+        timer = setTimeout(() => reject(new DOMException(message, 'TimeoutError')), ms);
         Promise.resolve(promise).then(resolve, reject);
     }).finally(() => {
         clearTimeout(timer);
@@ -158,6 +159,12 @@ export class AuraClient extends EventTarget {
 
     connect() {
         this.#cancelRecovery();
+        if (/Bluefy/i.test(globalThis.navigator?.userAgent ?? '')) {
+            return this.#open(signal => deadline(
+                this.#bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: BLUEFY_SERVICES }),
+                25_000, signal, 'Bluefy 未返回设备选择。请检查系统蓝牙及 Bluefy 的蓝牙权限，然后重新连接。',
+            ));
+        }
         // Calling requestDevice before yielding preserves the tap's transient activation.
         return this.#open(() => this.#bluetooth.requestDevice({
             filters: [{ services: [SERVICE] }, { namePrefix: 'Ploom' }, { namePrefix: 'PLOOM' }],

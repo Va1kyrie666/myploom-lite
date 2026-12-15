@@ -214,7 +214,7 @@ h1 { font-size: clamp(28px, 7vw, 46px); line-height: 1.08; letter-spacing: -.047
 h2 { font-size: 17px; font-weight: 650; letter-spacing: -.02em; }
 .link-card, .usage-card, .daily-card, .guide-card { padding: 18px; }
 .link-card { display: flex; flex-direction: column; gap: 17px; }
-.link-card p { margin-top: 6px; color: var(--muted); font-size: 13px; }
+#link-help { margin-top: 6px; color: var(--muted); font-size: 13px; }
 .link-actions { display: grid; gap: 8px; }
 .primary-button, .secondary-button {
   display: inline-flex;
@@ -281,6 +281,7 @@ h2 { font-size: 17px; font-weight: 650; letter-spacing: -.02em; }
   font-size: 13px;
 }
 .notice[data-error] { color: var(--red); border-color: #68413b; }
+.link-card .notice { margin-top: 0; }
 
 .heat-layout, .heat-side { display: grid; gap: 12px; align-content: start; }
 .heat-card { padding: 16px; min-width: 0; }
@@ -450,7 +451,7 @@ dialog p { color: var(--muted); margin-block: 14px 21px; }
   .link-card, .usage-card, .daily-card, .guide-card { padding: 23px; }
   .link-card { gap: 20px; }
   .link-actions { margin-top: 7px; }
-  .link-card p { max-width: 270px; }
+  #link-help { max-width: 270px; }
   .details { grid-area: 2 / 1; }
   .device-actions { grid-area: 2 / 2; }
   .action-card { padding: 8px 13px; }
