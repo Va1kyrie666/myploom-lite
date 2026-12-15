@@ -244,6 +244,8 @@ h2 { font-size: 17px; font-weight: 650; letter-spacing: -.02em; }
 .detail span, .action-card small { color: var(--muted); font-size: 11px; }
 .detail small { display: block; color: var(--muted); font-size: 10px; margin-top: 4px; }
 .detail strong { font-size: 14px; margin-top: 3px; }
+.detail-link:hover strong { color: var(--highlight); }
+.detail .detail-chevron { width: 13px; margin-inline-start: auto; color: var(--muted); }
 .device-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .action-card {
   display: flex;
@@ -279,6 +281,57 @@ h2 { font-size: 17px; font-weight: 650; letter-spacing: -.02em; }
   font-size: 13px;
 }
 .notice[data-error] { color: var(--red); border-color: #68413b; }
+
+.heat-layout, .heat-side { display: grid; gap: 12px; align-content: start; }
+.heat-card { padding: 16px; min-width: 0; }
+.heat-current { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 17px; }
+.heat-current h2 { font-weight: 500; font-size: 12px; color: var(--muted); }
+.heat-current strong { display: block; margin-top: 4px; font-size: 21px; }
+.heat-current p, .heat-curve p { margin-top: 5px; color: var(--muted); font-size: 12px; }
+.heat-current .secondary-button { flex-shrink: 0; }
+.heat-choice { padding: 0; margin: 0 0 12px; border: 0; min-width: 0; }
+.heat-choice legend { padding: 0 0 8px; font-size: 13px; }
+.heat-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.heat-option {
+  display: grid;
+  align-content: center;
+  gap: 3px;
+  min-height: 53px;
+  padding: 8px 10px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  text-align: start;
+}
+.heat-option strong { font-size: 13px; font-weight: 620; }
+.heat-option small { color: var(--muted); font-size: 11px; }
+.heat-option:hover { border-color: #796746; }
+.heat-option[aria-pressed="true"] { background: #28241e; color: var(--highlight); border-color: var(--gold); }
+.heat-iqos { grid-column: 1 / -1; grid-template-columns: 1fr auto; align-items: center; }
+.heat-note { margin: 0 0 10px; color: var(--muted); font-size: 12px; }
+.heat-card > .primary-button, .heat-form .primary-button { width: 100%; }
+.heat-custom summary { display: flex; align-items: center; justify-content: space-between; list-style: none; cursor: pointer; }
+.heat-custom summary::-webkit-details-marker { display: none; }
+.heat-custom summary svg { width: 14px; height: 14px; color: var(--muted); }
+.heat-custom[open] summary svg { transform: rotate(90deg); }
+.heat-form { display: grid; gap: 8px; margin-top: 15px; font-size: 13px; }
+.heat-form select {
+  width: 100%;
+  min-height: 44px;
+  padding-inline: 9px;
+  background: var(--raised);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font: inherit;
+}
+.heat-form input[type="range"] { width: 100%; margin: 0 0 3px; min-height: 30px; accent-color: var(--gold); }
+.heat-value { display: flex; align-items: baseline; justify-content: space-between; gap: 5px; }
+.heat-value output { color: var(--highlight); font-variant-numeric: tabular-nums; }
+.heat-curve canvas { display: block; width: 100%; height: auto; margin-top: 7px; }
+.heat-feedback { display: grid; gap: 8px; margin-top: 9px; }
+.heat-feedback > p { margin: 0; }
+.heat-feedback progress { width: 100%; height: 9px; accent-color: var(--gold); }
 
 .usage-card > header { display: flex; justify-content: space-between; gap: 15px; }
 .usage-card h2, .usage-card header p:last-child { color: var(--muted); font-size: 13px; }
@@ -390,6 +443,7 @@ dialog p { color: var(--muted); margin-block: 14px 21px; }
   .connection-badge { padding: 7px 12px; font-size: 12px; }
   .device-layout { grid-template-columns: minmax(0, 1.43fr) minmax(240px, 1fr); gap: 14px; }
   .usage-layout { grid-template-columns: minmax(0, 1.25fr) minmax(230px, 1fr); gap: 14px; }
+  .heat-layout { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 14px; align-items: start; }
   .hero { min-height: 323px; }
   .hero-content { padding-left: 28px; }
   .hero-visual { margin-right: 28px; }

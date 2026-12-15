@@ -1,6 +1,6 @@
 # My Ploom Lite
 
-Ploom AURA 的第三方客户端。Android、iOS 和 H5 通过本地蓝牙查看设备状态与使用记录。Android 和 iOS 还支持切换加热配方。
+Ploom AURA 的第三方客户端。Android、iOS 和 H5 通过本地蓝牙查看设备状态与使用记录，并切换加热配方。
 
 | 版本 | 技术 | 入口 |
 |---|---|---|
@@ -19,7 +19,7 @@ My Ploom Lite 与日本烟草产业株式会社（JT）及 Ploom 无隶属或授
 | 设备状态 | 电量、充电动效、电池健康、设备信息 | 电量、充电动效、电池健康、设备信息 | 电量、充电、设备状态和设备开放的信息 |
 | 机身配色 | 官方与旧版预览配色 | 官方与旧版预览配色 | 机身配色预览 |
 | 找机 | 震动与信号强度 | 震动与信号强度 | 震动 |
-| 加热 | 出厂、官方三档、IQOS 风味对照、自定义、曲线与时间线 | 出厂、官方三档、IQOS 风味对照、自定义、曲线与时间线 | 读取设备回报的加热模式 |
+| 加热 | 出厂、官方三档、IQOS 风味对照、自定义、曲线与时间线 | 出厂、官方三档、IQOS 风味对照、自定义、曲线与时间线 | 出厂、官方三档、IQOS 风味对照、自定义配方 |
 | 加热记录 | 最近 8 次本地记录，含预热、步进、结束和中断 | 当次加热时间线 | — |
 | 最近 7 天 | 使用次数、柱状图和每日明细 | 使用次数、柱状图和每日明细 | 使用次数、柱状图和每日明细 |
 | 固件 | 版本和升级前条件检查 | 当前版本和升级前条件检查 | 显示设备回报的固件版本 |
@@ -30,7 +30,7 @@ My Ploom Lite 与日本烟草产业株式会社（JT）及 Ploom 无隶属或授
 
 ### 加热与外观
 
-- 「IQOS 风味对照」是 AURA 兼容烟弹的试验配方，属于独立的界面选项。协议写入以 AURA 柔和配方为基底，把主保持段调整为 245 °C、231 秒，其余段沿用柔和配方。启用开发者功能后可在加热页选择。固件回报的是 AURA 槽位，重新连接后应以设备能确认的配方状态为准。 [AURA 模式规格](https://www.jti.co.jp/investors/library/press_releases/20250527_J01.html) · [AURA 烟弹兼容表](https://www.clubjt.jp/brand-site/ploom/support/faq/2404/)
+- 「IQOS 风味对照」是 AURA 兼容烟弹的试验配方，属于独立的界面选项。协议写入以 AURA 柔和配方为基底，把主保持段调整为 245 °C、231 秒，其余段沿用柔和配方。原生版启用开发者功能后可在加热页选择。固件回报的是 AURA 槽位，重新连接后应以设备能确认的配方状态为准。 [AURA 模式规格](https://www.jti.co.jp/investors/library/press_releases/20250527_J01.html) · [AURA 烟弹兼容表](https://www.clubjt.jp/brand-site/ploom/support/faq/2404/)
 - 自定义加热以官方预设为基底，界面支持调整保持段。改配方会写入设备，请在取出烟弹、AURA 待机时操作。原生版曲线按设定时长绘制，冷却和换段用灰色区间标识。
 - iOS 在 AURA 充电、预热或加热期间暂时停用模式写入。切换前拔掉 AURA 的充电线，等设备待机，并保持 App 已连接。
 - Android 加热记录保存在本机，可查看每次观察到的时间和步进。只有观察到加热开始、进入使用并回到待机，才会在记录中标为完整。断开连接或退出中途的记录会标为不完整。
@@ -67,13 +67,13 @@ My Ploom Lite 与日本烟草产业株式会社（JT）及 Ploom 无隶属或授
 
 [查看 App 实录配对动画](docs/pairing-guide.gif)
 
-### H5
+### H5 Preview 3
 
-在 Chromium 的手机尺寸视口中截取。设备与统计使用演示数据。
+在 Chromium 的手机尺寸视口中截取。设备与加热页使用模拟的蓝牙回包，统计页使用演示数据。
 
-| 设备 | 统计 | 配对 |
-|---|---|---|
-| <img src="docs/screenshots/h5-device.png" alt="H5 设备页" width="205"> | <img src="docs/screenshots/h5-usage.png" alt="H5 七天统计与每日明细" width="205"> | <img src="docs/screenshots/h5-pairing.png" alt="H5 配对引导和浏览器要求" width="205"> |
+| 设备 | 加热 | 统计 | 配对 |
+|---|---|---|---|
+| <img src="docs/screenshots/h5-device.png" alt="H5 设备页" width="205"> | <img src="docs/screenshots/h5-heat.png" alt="H5 加热模式选择与曲线" width="205"> | <img src="docs/screenshots/h5-usage.png" alt="H5 七天统计与每日明细" width="205"> | <img src="docs/screenshots/h5-pairing.png" alt="H5 配对引导和浏览器要求" width="205"> |
 
 ## 快速开始
 
@@ -148,7 +148,7 @@ rm -r "$build_dir"
 
 ### H5
 
-- **连接 AURA**。推荐 Android 版 Chrome，或在 macOS、Windows、ChromeOS 上使用支持 Web Bluetooth 的 Chromium 浏览器。浏览器仍需能够使用系统蓝牙。iPhone 上的 Safari 和标准 Chrome 可查看 H5 演示，连接设备时请用原生 iOS 客户端。 [Chrome Web Bluetooth 指南](https://developer.chrome.com/docs/capabilities/bluetooth) · [浏览器兼容表](https://developer.mozilla.org/en-US/docs/Web/API/Bluetooth/requestDevice#browser_compatibility)
+- **连接 AURA**。Android 推荐 Chrome，iPhone 和 iPad 使用 Bluefy。macOS、Windows 和 ChromeOS 可用支持 Web Bluetooth 的 Chromium 浏览器。 [Chrome Web Bluetooth 指南](https://developer.chrome.com/docs/capabilities/bluetooth) · [浏览器兼容表](https://developer.mozilla.org/en-US/docs/Web/API/Bluetooth/requestDevice#browser_compatibility)
 - **访问地址**。部署时通过 HTTPS 打开。电脑本机开发可通过 `http://localhost` 或 `http://127.0.0.1`。手机访问电脑的普通 HTTP 局域网地址时，可打开页面，但蓝牙连接需要换成 HTTPS。 [安全上下文](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts)
 - **浏览器授权**。AURA 蓝灯慢闪后，点击网页上的连接按钮，在浏览器设备选择器中选中你的 AURA。页面在前台时意外断线会尝试自动重连一次。若失败，可点「重新连接」或再次选择设备。浏览器支持 `getDevices()` 且保留授权时，重新打开页面后也可手动恢复已有授权。 [设备选择与授权](https://developer.mozilla.org/en-US/docs/Web/API/Bluetooth/requestDevice) · [已授权设备](https://developer.mozilla.org/en-US/docs/Web/API/Bluetooth/getDevices)
 
@@ -158,21 +158,29 @@ rm -r "$build_dir"
 python3 -m http.server 8080 --bind 127.0.0.1 --directory h5
 ```
 
-打开 [http://localhost:8080](http://localhost:8080)。要在手机上连接 AURA，可把 `h5/` 作为静态站点部署到你的 HTTPS 服务。页面可读取设备信息与使用状态，应用或编辑加热配方请用原生版本。
+打开 [http://localhost:8080](http://localhost:8080)。要在手机上连接 AURA，可把 `h5/` 作为静态站点部署到你的 HTTPS 服务。
+
+连接 AURA 后，打开「加热」页，选中配方后点写入。写入前取出烟弹、拔掉 AURA 的充电线并让设备待机。页面在收到提交回执、确认生效来源和配方槽位后报告结果。重连后只按设备回报的槽位显示，柔和、IQOS 风味对照或自定义配方的实际内容须以当次写入确认结果为准。
+
+#### 在 iPhone 和 iPad 上用 Bluefy 连接
+
+1. 从 App Store 安装 Bluefy，打开系统蓝牙，并在首次提示时允许 Bluefy 使用蓝牙。 [下载 Bluefy](https://apps.apple.com/cn/app/bluefy-web-ble-browser/id1492822055)
+2. 在 Bluefy 的地址栏打开 [My Ploom Lite H5](https://ploom.sanup.cn:4433/#device)。
+3. 让 AURA 的蓝灯慢闪，在网页点「连接 AURA」，然后在 Bluefy 弹出的设备列表里选择烟杆。连接完成后，在「设备」页查看电量和状态，在「加热」页选择配方。 [Bluefy 官方连接指南](https://bluefy.app/guide.html)
 
 #### 用 Docker 部署 H5
 
-将 `MyPloomLite-H5-Preview-2-Docker-amd64.tar.gz` 复制到 x86_64 部署机器，再导入并启动。镜像架构为 `linux/amd64`。
+将 `MyPloomLite-H5-Preview-3-Docker-amd64.tar.gz` 复制到 x86_64 部署机器，再导入并启动。镜像架构为 `linux/amd64`。
 
 ```sh
-docker load -i MyPloomLite-H5-Preview-2-Docker-amd64.tar.gz
-docker run -d --name myploom-h5 -p 127.0.0.1:8080:80 myploom-lite-h5:preview-2
+docker load -i MyPloomLite-H5-Preview-3-Docker-amd64.tar.gz
+docker run -d --name myploom-h5 -p 127.0.0.1:8080:80 myploom-lite-h5:preview-3
 curl -fsS http://127.0.0.1:8080/healthz
 ```
 
 在同一台机器设置反向代理时，把 HTTPS 域名的请求转发到 `http://127.0.0.1:8080`。若反向代理也运行在 Docker 中，将两者放在同一 Docker 网络，并从代理转发到 `http://myploom-h5:80`。手机请用 HTTPS 域名访问页面后再连接蓝牙。
 
-从源码构建时，在仓库根目录执行 `docker buildx build --platform linux/amd64 --load -t myploom-lite-h5:preview-2 h5`，然后用上面的 `docker run` 启动。
+从源码构建时，在仓库根目录执行 `docker buildx build --platform linux/amd64 --load -t myploom-lite-h5:preview-3 h5`，然后用上面的 `docker run` 启动。
 
 ### AURA 第一次配对
 

@@ -30,6 +30,7 @@
     </a>
     <nav class="site-nav" aria-label="页面导航" data-aria="navigation">
       <a href="#device" data-tab="device"><svg><use href="#icon-aura"></use></svg><span data-text="device">设备</span></a>
+      <a href="#heat" data-tab="heat"><svg><use href="#icon-flame"></use></svg><span data-text="heat">加热</span></a>
       <a href="#usage" data-tab="usage"><svg><use href="#icon-chart"></use></svg><span data-text="usage">统计</span></a>
       <a href="#guide" data-tab="guide"><svg><use href="#icon-help"></use></svg><span data-text="guide">连接指南</span></a>
     </nav>
@@ -88,10 +89,11 @@
             <svg><use href="#icon-plug"></use></svg>
             <div><span data-text="charge">充电状态</span><strong id="charge-value">—</strong></div>
           </div>
-          <div class="detail">
+          <a href="#heat" class="detail detail-link">
             <svg><use href="#icon-flame"></use></svg>
             <div><span data-text="profile">加热模式</span><strong id="profile-value">—</strong><small id="profile-note" data-text="profileNote" hidden>槽位中的实际配方无法确认。</small></div>
-          </div>
+            <svg class="detail-chevron"><use href="#icon-chevron"></use></svg>
+          </a>
         </article>
         <div class="device-actions">
           <button class="card action-card" id="colors" type="button">
@@ -119,6 +121,81 @@
         </article>
       </div>
       <p id="notice" class="notice" role="status" hidden></p>
+    </section>
+    <section id="heat-panel" data-page="heat" aria-labelledby="heat-title" hidden>
+      <header class="page-heading">
+        <h1 id="heat-title" data-text="heat">加热</h1>
+      </header>
+      <div class="heat-layout">
+        <article class="card heat-card">
+          <header class="heat-current">
+            <div>
+              <h2 data-text="currentProfile">当前模式</h2>
+              <strong id="heat-current-profile">—</strong>
+              <p id="heat-slot-note" data-text="profileNote" hidden>槽位中的实际配方无法确认。</p>
+            </div>
+            <button id="heat-refresh" type="button" class="secondary-button" disabled>
+              <svg><use href="#icon-refresh"></use></svg><span data-text="readProfile">重新读取</span>
+            </button>
+          </header>
+          <fieldset class="heat-choice">
+            <legend data-text="chooseProfile">选择模式</legend>
+            <div class="heat-options">
+              <button type="button" class="heat-option" data-heat-profile="balanced" aria-pressed="false">
+                <strong data-text="balanced">均衡</strong><small data-text="factoryProfile">出厂曲线</small>
+              </button>
+              <button type="button" class="heat-option" data-heat-profile="delicate" aria-pressed="false">
+                <strong data-text="delicate">柔和</strong><small data-text="delicateRange">240–300 °C</small>
+              </button>
+              <button type="button" class="heat-option" data-heat-profile="intense" aria-pressed="false">
+                <strong data-text="intense">浓烈</strong><small data-text="intenseRange">275–320 °C</small>
+              </button>
+              <button type="button" class="heat-option" data-heat-profile="battery" aria-pressed="false">
+                <strong data-text="battery">省电</strong><small data-text="batteryRange">240–320 °C</small>
+              </button>
+              <button type="button" class="heat-option heat-iqos" data-heat-profile="iqos" aria-pressed="false">
+                <strong data-text="iqos">IQOS 风味对照</strong><small data-text="iqosHold">保持段 245 °C · 231 秒</small>
+              </button>
+            </div>
+          </fieldset>
+          <p id="iqos-note" class="heat-note" data-text="iqosNote" hidden>请使用兼容 AURA 的 Ploom 烟弹。</p>
+          <button id="apply-profile" type="button" class="primary-button" data-text="applyProfile" aria-describedby="heat-gate" disabled>写入所选模式</button>
+          <div class="heat-feedback">
+            <p id="heat-gate" class="usage-note"></p>
+            <progress id="heat-progress" data-aria="writeProgress" aria-label="写入进度" hidden></progress>
+            <p id="heat-result" class="notice" role="status" hidden></p>
+          </div>
+        </article>
+        <div class="heat-side">
+          <details class="card heat-card heat-custom" id="heat-custom">
+            <summary><strong data-text="custom">自定义曲线</strong><svg aria-hidden="true"><use href="#icon-chevron"></use></svg></summary>
+            <form id="custom-profile" class="heat-form">
+              <label for="custom-base" data-text="customBase">基础模式</label>
+              <select id="custom-base">
+                <option value="delicate" data-text="delicate">柔和</option>
+                <option value="intense" data-text="intense">浓烈</option>
+                <option value="battery" data-text="battery">省电</option>
+              </select>
+              <div class="heat-value">
+                <label for="custom-temperature" data-text="holdTemperature">保持温度</label>
+                <output for="custom-temperature" id="custom-temperature-value">280 °C</output>
+              </div>
+              <input type="range" id="custom-temperature" min="240" max="320" step="1" value="280">
+              <div class="heat-value">
+                <label for="custom-duration" data-text="holdDuration">保持时长</label>
+                <output for="custom-duration" id="custom-duration-value">120 秒</output>
+              </div>
+              <input type="range" id="custom-duration" min="30" max="255" step="1" value="120">
+              <button id="apply-custom" type="submit" class="primary-button" data-text="applyCustom" aria-describedby="heat-gate" disabled>写入自定义曲线</button>
+            </form>
+          </details>
+          <article class="card heat-card heat-curve" id="heat-curve" hidden>
+            <h2 data-text="curvePreview">曲线预览</h2>
+            <canvas id="heat-curve-chart" width="600" height="210" aria-hidden="true"></canvas>
+            <p id="heat-curve-summary"></p>
+          </article>
+        </div>
+      </div>
     </section>
     <section id="usage-panel" data-page="usage" aria-labelledby="usage-title" hidden>
       <header class="page-heading">

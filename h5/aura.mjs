@@ -1,10 +1,11 @@
+import { HEAT_PROFILES, customProfile, encodeFrame, profileFrames } from './heating.mjs';
+
 const SERVICE = '53654010-a391-4a65-83fa-bc58084aca28';
 const WRITE = '53654011-a391-4a65-83fa-bc58084aca28';
 const INDICATE = '53654012-a391-4a65-83fa-bc58084aca28';
 const BATTERY_SERVICE = 0x180f;
 const INFO_SERVICE = 0x180a;
 const DEVICE_KEY = 'myploom.h5.device.v1';
-const PROFILES = { 1: 'delicate', 2: 'intense', 3: 'battery' };
 const INFO_FIELDS = { model: 0x2a24, manufacturer: 0x2a29, firmware: 0x2a26, software: 0x2a28 };
 const DECODE_TEXT = new TextDecoder('utf-8', { fatal: true });
 const TELEMETRY = {
@@ -18,6 +19,11 @@ const TELEMETRY = {
     vibrationBusy: false,
     rssi: null,
     profile: null,
+    profileSlot: null,
+    canWriteProfile: false,
+    profileWriting: false,
+    profileProgress: null,
+    profileResult: null,
     smokingLogs: null,
     chargingLogs: null,
     refreshing: false,
@@ -68,6 +74,16 @@ function deadline(promise, ms, signal) {
 function littleWord(payload, offset = 0) {
     if (payload.length >= offset + 2) return payload[offset] | (payload[offset + 1] << 8);
     return null;
+}
+
+function cableConnected(payload) {
+    if (payload.length !== 16 || payload[0] !== 7) return null;
+    const cc = Math.max(littleWord(payload, 4), littleWord(payload, 6));
+    return cc === 0 ? null : cc > 100;
+}
+
+function pause(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 function statusOf(value) {
@@ -230,7 +246,8 @@ export class AuraClient extends EventTarget {
             session = {
                 device, controller: attempt, queue: Promise.resolve(),
                 server: null, tx: null, rx: null, reply: null, vibrationStop: null, vibrationTask: null,
-                modeSource: null, observedUse: false, recovering, lastTransition: null,
+                calibration: null, writtenProfile: null, profileTransfer: null, cableRevision: 0,
+                observedUse: false, recovering, lastTransition: null,
             };
             this.#session = session;
             this.#listen(session);
@@ -291,6 +308,7 @@ export class AuraClient extends EventTarget {
             } else if (this.#document.hidden && this.#possiblyVibrating.has(session.device.id)) {
                 void this.setVibration(false);
             }
+            if (this.#session === session) this.#publish({});
         };
         session.device.addEventListener('gattserverdisconnected', session.onDisconnect);
         this.#document?.addEventListener('visibilitychange', session.onVisibility);
@@ -298,6 +316,9 @@ export class AuraClient extends EventTarget {
 
     #close(session, link, error = null, disconnect = true) {
         if (session && this.#session !== session) return;
+        const transfer = session?.profileTransfer;
+        const profileResult = transfer ? (transfer.commitStarted ? 'unconfirmed' : 'interrupted') : null;
+        if (transfer) transfer.interrupted = true;
         if (session) {
             this.#session = null;
             session.controller.abort();
@@ -307,7 +328,7 @@ export class AuraClient extends EventTarget {
             this.#document?.removeEventListener('visibilitychange', session.onVisibility);
             if (disconnect) session.device.gatt.disconnect();
         }
-        this.#publish({ ...TELEMETRY, battery: this.#state.battery, link, error });
+        this.#publish({ ...TELEMETRY, battery: this.#state.battery, link, profileResult, error });
     }
 
     async #gatt(session, operation) {
@@ -323,8 +344,12 @@ export class AuraClient extends EventTarget {
         }
     }
 
+    #writeFrame(session, frame) {
+        return this.#gatt(session, () => session.tx.writeValueWithResponse(frame));
+    }
+
     #write(session, opcode, parameter) {
-        return this.#gatt(session, () => session.tx.writeValueWithResponse(Uint8Array.of(2, opcode, parameter)));
+        return this.#writeFrame(session, encodeFrame(opcode, [parameter]));
     }
 
     async #optional(session, operation) {
@@ -336,13 +361,18 @@ export class AuraClient extends EventTarget {
         }
     }
 
-    async #query(session, opcode, parameter, command, accepts = () => true, timeout = 1_200) {
+    #query(session, opcode, parameter, command, accepts, timeout) {
+        return this.#exchange(session, encodeFrame(opcode, [parameter]),
+            (reply, payload) => reply === command && accepts(payload), timeout, command);
+    }
+
+    async #exchange(session, frame, matches, timeout = 1_200, command = null) {
         let resolve;
         const response = new Promise(done => { resolve = done; });
-        const reply = { command, accepts, resolve };
+        const reply = { command, matches, resolve };
         session.reply = reply;
         try {
-            await this.#write(session, opcode, parameter);
+            await this.#writeFrame(session, frame);
             return await deadline(response, timeout, session.controller.signal);
         } catch (error) {
             if (error.name === 'TimeoutError' && !session.controller.signal.aborted) return null;
@@ -369,10 +399,11 @@ export class AuraClient extends EventTarget {
 
     async refresh() {
         const session = this.#session;
-        if (!session || this.#state.link !== 'ready' || this.#state.refreshing) return false;
-        this.#publish({ refreshing: true, batteryLive: false, profile: null, error: null });
+        if (!session || this.#state.link !== 'ready' || this.#state.refreshing || this.#state.profileWriting) return false;
+        this.#publish({ refreshing: true, batteryLive: false, error: null });
         try {
             await this.#enqueue(session, async () => {
+                await this.#readCableStatus(session);
                 const service = await this.#optional(session, () => session.server.getPrimaryService(BATTERY_SERVICE));
                 const level = service && await this.#optional(session, () => service.getCharacteristic(0x2a19));
                 const value = level?.properties.read && await this.#optional(session, () => level.readValue());
@@ -387,11 +418,7 @@ export class AuraClient extends EventTarget {
                 }
                 await this.#write(session, 0x7c, 0);
                 await this.#write(session, 0xfd, 0);
-                session.modeSource = null;
-                const source = await this.#query(session, 0xa2, 0, 0x3d, payload => payload[0] === 0 || payload[0] === 1);
-                if (source?.[0] === 1) {
-                    await this.#query(session, 0xa3, 0, 0x3e, payload => payload.length >= 2);
-                }
+                this.#reportProfile(session, await this.#readMode(session));
                 await this.#readInfo(session);
             });
             return true;
@@ -401,6 +428,148 @@ export class AuraClient extends EventTarget {
         } finally {
             if (this.#session === session) this.#publish({ refreshing: false });
         }
+    }
+
+    async #readCableStatus(session) {
+        for (let attempt = 0; attempt < 2 && this.#state.charging === null && !this.#document?.hidden; attempt++) {
+            const revision = session.cableRevision;
+            const reply = await this.#exchange(session, encodeFrame(0xf1, [7, 0xff, 0xff]),
+                (opcode, payload) => opcode === 0xf2 && cableConnected(payload) !== null, 900);
+            if (reply && session.cableRevision === revision && this.#state.charging === null) {
+                this.#publish({ charging: cableConnected(reply) });
+            }
+        }
+    }
+
+    async #readMode(session) {
+        const source = await this.#query(session, 0xa2, 0, 0x3d,
+            payload => payload[0] === 0 || payload[0] === 1, 2_500);
+        if (!source) return null;
+        if (source[0] === 0) return { downloaded: false, slot: null };
+        const slot = await this.#query(session, 0xa3, 0, 0x3e, payload => payload.length >= 2, 2_500);
+        return { downloaded: true, slot: slot?.[1] ?? null };
+    }
+
+    #reportProfile(session, mode) {
+        if (this.#session !== session) return;
+        const verified = session.writtenProfile;
+        const known = mode?.downloaded && verified && verified.slot === mode.slot;
+        if (!known) session.writtenProfile = null;
+        this.#publish({
+            profile: mode?.downloaded === false ? 'balanced' : known ? verified.id : null,
+            profileSlot: mode?.slot ?? null,
+        });
+    }
+
+    applyProfile(id) {
+        return this.#applyProfile(HEAT_PROFILES.find(profile => profile.id === id));
+    }
+
+    applyCustom(base, temperature, duration) {
+        return this.#applyProfile(customProfile(base, temperature, duration));
+    }
+
+    async #applyProfile(recipe) {
+        if (this.#state.profileWriting) return false;
+        if (!recipe || !this.#state.canWriteProfile) {
+            this.#publish({ profileResult: recipe ? 'notReady' : 'invalid' });
+            return false;
+        }
+        const session = this.#session;
+        const transfer = { interrupted: false, commitStarted: false, commitAnswered: false };
+        session.profileTransfer = transfer;
+        this.#publish({ profileWriting: true, profileProgress: null, profileResult: null, error: null });
+
+        let result;
+        try {
+            result = await this.#enqueue(session, () => this.#transmitProfile(session, recipe, transfer));
+        } catch {
+            if (this.#session === session && transfer.commitStarted && !transfer.commitAnswered) {
+                this.#close(session, 'disconnected', '设备未确认提交。请重新连接后查看当前配方。');
+            }
+            result = transfer.commitStarted ? 'unconfirmed' : transfer.interrupted ? 'interrupted' : 'sendFailed';
+        }
+        if (this.#session !== session) return false;
+        session.profileTransfer = null;
+        this.#publish({ profileWriting: false, profileResult: result });
+        return result === 'confirmed';
+    }
+
+    async #readCalibration(session, transfer) {
+        const frame = encodeFrame(0xa5, [0]);
+        let bytes = [];
+        let next = 0x44;
+        let calibration = null;
+        const collect = (opcode, payload) => {
+            if (opcode < 0x44 || opcode > 0x46) return false;
+            if (opcode === 0x44) { bytes = []; next = 0x44; }
+            if (opcode !== next || !payload.length || payload.length % 2 || bytes.length + payload.length > 40) {
+                bytes = [];
+                next = 0x44;
+                return false;
+            }
+            bytes.push(...payload);
+            next++;
+            if (opcode !== 0x46 || bytes.length !== 40) return false;
+            calibration = Array.from({ length: 20 }, (_, index) => littleWord(bytes, index * 2));
+            return true;
+        };
+        for (let attempt = 0; attempt < 3 && !transfer.interrupted; attempt++) {
+            const reply = await this.#exchange(session, frame, collect, 1_400);
+            if (reply) return calibration;
+        }
+        return null;
+    }
+
+    async #transmitProfile(session, recipe, transfer) {
+        if (transfer.interrupted) return 'interrupted';
+        if (recipe.slot && !session.calibration) session.calibration = await this.#readCalibration(session, transfer);
+        if (transfer.interrupted) return 'interrupted';
+        const frames = profileFrames(recipe, session.calibration);
+        if (!frames) {
+            session.calibration = null;
+            return 'calibrationUnavailable';
+        }
+
+        const total = frames.length;
+        this.#publish({ profileProgress: Object.freeze({ sent: 0, total }) });
+        for (let index = 0; index < total - 1; index++) {
+            if (transfer.interrupted) return 'interrupted';
+            if (index === 0 && session.writtenProfile) {
+                session.writtenProfile = null;
+                this.#publish({ profile: null });
+            }
+            if (transfer.interrupted) return 'interrupted';
+            await this.#writeFrame(session, frames[index]);
+            session.controller.signal.throwIfAborted();
+            this.#publish({ profileProgress: Object.freeze({ sent: index + 1, total }) });
+            await pause(60);
+        }
+        if (transfer.interrupted) return 'interrupted';
+
+        session.writtenProfile = null;
+        this.#publish({ profile: null, profileSlot: null });
+        if (transfer.interrupted) return 'interrupted';
+        transfer.commitStarted = true;
+        const ack = await this.#exchange(session, frames[total - 1],
+            (opcode, payload) => opcode === 0x3f && payload.length > 0, 5_000);
+        session.controller.signal.throwIfAborted();
+        if (!ack) {
+            this.#close(session, 'disconnected', '设备未确认提交。请重新连接后查看当前配方。');
+            return 'unconfirmed';
+        }
+        transfer.commitAnswered = true;
+        this.#publish({ profileProgress: Object.freeze({ sent: total, total }) });
+        if (ack[0] !== 0) return 'rejected';
+
+        await pause(600);
+        const mode = await this.#readMode(session);
+        const matches = mode && (recipe.slot === 0 ? !mode.downloaded : mode.downloaded && recipe.slot === mode.slot);
+        if (matches && recipe.slot) session.writtenProfile = recipe;
+        this.#reportProfile(session, mode);
+        if (matches) return 'confirmed';
+        if (!mode || (recipe.slot && mode.downloaded && mode.slot === null)) return 'unconfirmed';
+        return 'mismatch';
     }
 
     async #readInfo(session) {
@@ -427,7 +596,7 @@ export class AuraClient extends EventTarget {
 
     async setVibration(enabled) {
         const session = this.#session;
-        if (!session || this.#state.link !== 'ready' || this.#state.vibrationBusy) return false;
+        if (!session || this.#state.link !== 'ready' || this.#state.vibrationBusy || this.#state.profileWriting) return false;
         if (enabled && this.#state.heating) return false;
         const id = session.device.id;
         if (!enabled && !this.#possiblyVibrating.has(id)) return false;
@@ -465,29 +634,43 @@ export class AuraClient extends EventTarget {
         for (const { opcode, payload } of parseFrames(value)) {
             if (this.#session !== session) break;
             const reply = session.reply;
-            const matched = reply?.command === opcode && reply.accepts(payload);
+            const matched = reply?.matches(opcode, payload);
             this.#applyFrame(session, opcode, payload, matched);
-            if (matched) reply.resolve(payload.slice());
+            if (matched) {
+                if (session.reply === reply) session.reply = null;
+                reply.resolve(payload.slice());
+            }
         }
     }
 
     #applyFrame(session, opcode, payload, matched) {
         switch (opcode) {
-            case 0x30:
-                if (this.#state.charging === null && payload[4] & 0x10) this.#publish({ charging: true });
-                if (this.#state.deviceStatus === null) {
-                    if (payload[4] & 0x20) this.#publish({ deviceStatus: 4, heating: true });
-                    else if (payload[4] & 0x40) this.#publish({ deviceStatus: 2, heating: true });
+            case 0x30: {
+                if (payload.length < 5) break;
+                const flags = payload[4];
+                if ((flags & 0x78) && session.profileTransfer && !session.profileTransfer.commitStarted) {
+                    session.profileTransfer.interrupted = true;
                 }
+                if (this.#state.charging === null && (flags & 0x10)) this.#chargingReport(session, true);
+                if (this.#state.deviceStatus !== null || session.lastTransition !== null) break;
+                if (flags & 0x20) this.#publish({ deviceStatus: 4, heating: true });
+                else if (flags & 0x40) this.#publish({ deviceStatus: 2, heating: true });
+                else if (flags & 0x08) this.#publish({ deviceStatus: 16 });
+                else if (flags & 0x10) this.#publish({ deviceStatus: 8 });
+                else if (payload.length >= 15) this.#publish({ deviceStatus: 0 });
                 break;
+            }
             case 0x31:
-                this.#heat(session, statusOf(payload[0]), statusOf(payload[1]));
+                if (payload.length) {
+                    session.cableRevision++;
+                    this.#heat(session, statusOf(payload[0]), statusOf(payload[1]));
+                }
                 break;
             case 0x33:
                 if (payload[0] <= 100) this.#publish({ batteryHealth: payload[0] });
                 break;
             case 0x34:
-                if (payload[1] <= 7) this.#publish({ charging: payload[1] < 7 });
+                if (payload[1] <= 7) this.#chargingReport(session, payload[1] < 7);
                 break;
             case 0x35:
                 if (payload.length >= 4) this.#publish({
@@ -500,24 +683,15 @@ export class AuraClient extends EventTarget {
                 if (percent !== null && percent <= 100) this.#publish({ battery: percent, batteryLive: true });
                 break;
             }
-            case 0x3d:
-                if (matched) {
-                    session.modeSource = payload[0];
-                    this.#publish({ profile: payload[0] === 0 ? 'balanced' : null });
-                }
-                break;
-            case 0x3e:
-                if (matched && session.modeSource === 1) this.#publish({ profile: PROFILES[payload[1]] ?? null });
-                break;
             case 0x7a:
                 if (payload.length && this.#possiblyVibrating.has(session.device.id) &&
                     (matched || session.reply?.command !== 0x7a)) {
                     const active = payload[0] === 0;
-                    this.#publish({ vibration: active });
                     if (!active) {
                         this.#possiblyVibrating.delete(session.device.id);
                         clearTimeout(session.vibrationStop);
                     }
+                    this.#publish({ vibration: active });
                 }
                 break;
             case 0xf0:
@@ -532,22 +706,38 @@ export class AuraClient extends EventTarget {
     }
 
     #heat(session, status, previous) {
-        if (status === null) return;
+        if (status === null) {
+            this.#publish({ deviceStatus: null });
+            return;
+        }
         const prior = previous ?? session.lastTransition;
         session.lastTransition = status;
         if (status === 4 && prior !== null && prior !== 4 && this.#state.link === 'ready') {
             session.observedUse = true;
         }
-        this.#publish({ deviceStatus: status, heating: status === 2 || status === 4 });
+        this.#publish({ deviceStatus: status, heating: status === 2 || status === 4,
+            ...(status === 8 ? { charging: true } : {}) });
         if (status === 0 && session.observedUse && this.#session === session) {
             session.observedUse = false;
             this.dispatchEvent(new CustomEvent('sessioncomplete', { detail: { date: new Date() } }));
         }
     }
 
+    #chargingReport(session, charging) {
+        session.cableRevision++;
+        this.#publish({ charging });
+    }
+
     #publish(changes) {
-        if (!Object.keys(changes).some(key => changes[key] !== this.#state[key])) return;
-        this.#state = Object.freeze({ ...this.#state, ...changes });
+        const next = { ...this.#state, ...changes };
+        const safe = next.link === 'ready' && next.deviceStatus === 0 && !next.heating &&
+            next.charging === false && !this.#document?.hidden;
+        const transfer = this.#session?.profileTransfer;
+        if (!safe && transfer && !transfer.commitStarted) transfer.interrupted = true;
+        next.canWriteProfile = safe && !next.refreshing && !next.profileWriting && !next.vibrationBusy &&
+            !this.#possiblyVibrating.has(this.#session?.device.id);
+        if (!Object.keys(next).some(key => next[key] !== this.#state[key])) return;
+        this.#state = Object.freeze(next);
         this.dispatchEvent(new CustomEvent('statechange', { detail: this.#state }));
     }
 }

@@ -4,6 +4,7 @@
 > `M1.0008_G4` / 软件 `1.1.11` 上收到了设备应答。
 >
 > Android 实现见 [AuraProtocol.kt](../android/app/src/main/java/com/va1kyrie/myploomlite/ble/AuraProtocol.kt) 与 [PloomModeWriter.kt](../android/app/src/main/java/com/va1kyrie/myploomlite/ble/PloomModeWriter.kt)。
+> H5 实现见 [aura.mjs](../h5/aura.mjs) 与 [heating.mjs](../h5/heating.mjs)。
 
 ---
 
@@ -139,10 +140,12 @@ Kotlin 的 `roundToInt` 是银行家舍入，会差 1。
 
 ## 7. 写入后的验证
 
-Android 客户端先等待 `0x3F` 返回 `00`，然后发送 `A2 00` 回读 `0x3D`。
+Android、iOS 和 H5 客户端先等待 `0x3F` 返回 `00`，然后发送 `A2 00` 回读 `0x3D`。
 回出厂时需读到 `00`。写入预设或自定义配方时需读到 `01`，再用 `A3 00` 回读 `0x3E`，确认
 `payload[1]` 与本次写入的配方号一致。出厂曲线生效时，下载槽可能仍保留此前写入的配方。
 回读能确认生效来源与配方槽号，自定义曲线的逐段数值没有通过这组命令回读。
+
+H5 在确认 AURA 待机且未接入充电线后才开始写入。发送途中如果设备离开待机、接入充电线或断线，将停止继续发送。当次连接通过回读确认后，页面显示具体的写入选项。重连后的回读只确认来源和槽位。
 
 ## 8. 自定义曲线
 

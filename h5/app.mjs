@@ -1,9 +1,11 @@
 import { AuraClient } from './aura.mjs';
+import { CUSTOM_LIMITS, HEAT_PROFILES, customProfile } from './heating.mjs';
 
 const copy = {
   navigation: ['页面导航', 'Pages'],
   device: ['设备', 'Device'],
   deviceCaption: ['设备状态与外观', 'Device status and appearance'],
+  heat: ['加热', 'Heating'],
   usage: ['统计', 'Usage'],
   guide: ['连接指南', 'Pairing guide'],
   close: ['关闭', 'Close'],
@@ -24,8 +26,8 @@ const copy = {
   chooseHelp: ['让 AURA 蓝灯慢闪，再从浏览器弹窗选择设备。', 'Wait for your AURA to blink blue, then select it in the browser’s device chooser.'],
   connectHelp: ['正在建立蓝牙连接，保持设备靠近。', 'Connecting over Bluetooth. Keep the device nearby.'],
   readyHelp: ['设备已连接，状态以蓝牙回读为准。', 'Device connected. Status updates come from Bluetooth.'],
-  unsupportedHelp: ['此浏览器无法访问 Web Bluetooth。在 iPhone 上可用 iOS 客户端连接真机，也可在此查看演示。', 'This browser cannot access Web Bluetooth. On iPhone, use the iOS app to connect to a device, or view the demo here.'],
-  insecureHelp: ['蓝牙需要 HTTPS 或 localhost。在 iPhone 上可用 iOS 客户端连接真机。', 'Bluetooth requires HTTPS or localhost. On iPhone, use the iOS app for a live connection.'],
+  unsupportedHelp: ['此浏览器无法访问 Web Bluetooth。iPhone 和 iPad 可用 Bluefy，Android 可用 Chrome，电脑可用支持 Web Bluetooth 的 Chromium 浏览器。也可在此查看演示。', 'This browser cannot access Web Bluetooth. Use Bluefy on iPhone or iPad, Chrome on Android, or a Chromium browser with Web Bluetooth on desktop. You can also view the demo here.'],
+  insecureHelp: ['蓝牙连接需要 HTTPS 或 localhost。iPhone 和 iPad 请在 Bluefy 中打开 HTTPS 地址。', 'Bluetooth requires HTTPS or localhost. On iPhone or iPad, open the HTTPS address in Bluefy.'],
   errorHelp: ['请检查蓝牙权限及设备配对状态后重试。', 'Check the Bluetooth permission and device pairing state, then try again.'],
   pairGuide: ['打开配对指南', 'Open pairing guide'],
   pairGuideTitle: ['连接指南', 'Pairing guide'],
@@ -56,9 +58,46 @@ const copy = {
   unknown: ['未上报', 'Unavailable'],
   profile: ['加热模式', 'Heat profile'],
   balanced: ['均衡', 'Balanced'],
-  delicate: ['柔和槽位', 'Delicate slot'],
-  intense: ['浓烈槽位', 'Intense slot'],
-  battery: ['省电槽位', 'Battery Saver slot'],
+  delicate: ['柔和', 'Delicate'],
+  intense: ['浓烈', 'Intense'],
+  battery: ['省电', 'Battery Saver'],
+  factoryProfile: ['出厂曲线', 'Factory curve'],
+  delicateRange: ['240–300 °C', '240–300 °C'],
+  intenseRange: ['275–320 °C', '275–320 °C'],
+  batteryRange: ['240–320 °C', '240–320 °C'],
+  iqos: ['IQOS 风味对照', 'IQOS flavor comparison'],
+  iqosHold: ['保持段 245 °C · 231 秒', 'Hold at 245 °C · 231 s'],
+  iqosNote: ['请使用兼容 AURA 的 Ploom 烟弹。', 'Use Ploom sticks compatible with AURA.'],
+  custom: ['自定义曲线', 'Custom curve'],
+  customBase: ['基础模式', 'Base profile'],
+  holdTemperature: ['保持温度', 'Hold temperature'],
+  holdDuration: ['保持时长', 'Hold duration'],
+  currentProfile: ['当前模式', 'Current profile'],
+  chooseProfile: ['选择模式', 'Choose a profile'],
+  readProfile: ['重新读取', 'Read again'],
+  applyProfile: ['写入所选模式', 'Write selected profile'],
+  applyCustom: ['写入自定义曲线', 'Write custom curve'],
+  curvePreview: ['曲线预览', 'Curve preview'],
+  writeProgress: ['写入进度', 'Write progress'],
+  heatConnect: ['连接 AURA 后可写入配方。', 'Connect AURA to write a profile.'],
+  heatDemo: ['演示模式可查看曲线，连接真机后可写入。', 'Explore curves in demo mode. Connect AURA to write a profile.'],
+  heatWaitIdle: ['请取出烟弹，等待设备回到待机。', 'Remove the stick and wait for AURA to return to idle.'],
+  heatUnplug: ['请拔掉充电线后再写入。', 'Unplug the charging cable before writing.'],
+  heatChargeUnknown: ['等待设备确认充电线状态。', 'Waiting for AURA to report the charger status.'],
+  heatWait: ['设备正在读取或执行其他操作，请稍候。', 'Wait for the current device operation to finish.'],
+  heatReady: ['写入前请取出烟弹。', 'Remove the stick before writing.'],
+  heatWrite: ['正在写入…', 'Writing…'],
+  heatCalibration: ['正在读取设备标定…', 'Reading device calibration…'],
+  heatReadback: ['等待设备应答并回读模式…', 'Waiting for the device response and profile readback…'],
+  heatConfirmed: ['设备已确认切换模式。', 'AURA confirmed the profile change.'],
+  heatUnconfirmed: ['未收到完整确认。请重新读取当前模式。', 'Confirmation was incomplete. Read the current profile again.'],
+  heatRejected: ['设备拒绝写入。', 'AURA rejected the write.'],
+  heatMismatch: ['设备回读的模式与写入目标不一致。', 'AURA reported a different profile.'],
+  heatCalibrationUnavailable: ['没有读到可用的设备标定，未发送配方。', 'Valid device calibration was unavailable. The profile was not sent.'],
+  heatSendFailed: ['写入中断。请重新读取当前模式。', 'The write did not finish. Read the current profile again.'],
+  heatInterrupted: ['连接或设备状态改变，写入中断。', 'The connection or device state changed during the write.'],
+  heatNotReady: ['设备暂未确认待机并拔线。', 'AURA has not confirmed that it is idle and unplugged.'],
+  heatInvalid: ['配方参数无效。', 'The profile parameters are invalid.'],
   profileNote: ['槽位无法区分预设、自定义或 IQOS 风味对照。', 'The slot cannot identify a preset, custom curve or IQOS flavor comparison.'],
   liveBattery: ['当前电量', 'Current battery'],
   cachedBattery: ['上次收到的电量', 'Last received battery'],
@@ -162,13 +201,28 @@ let preview = null;
 let usageDate = null;
 let usageTotalShown = null;
 let lastActionFailed = false;
+let heatRequestFailed = false;
+let selectedHeatProfile = 'delicate';
+let shownHeatCurve = null;
 
 const poseNames = {
   closed: 'closedPose',
   open: 'openPose',
   charging: 'chargingPose',
 };
-const pages = ['device', 'usage', 'guide'];
+const pages = ['device', 'heat', 'usage', 'guide'];
+const heatSlots = { 1: 'delicate', 2: 'intense', 3: 'battery' };
+const heatResults = {
+  confirmed: 'heatConfirmed',
+  unconfirmed: 'heatUnconfirmed',
+  rejected: 'heatRejected',
+  mismatch: 'heatMismatch',
+  calibrationUnavailable: 'heatCalibrationUnavailable',
+  sendFailed: 'heatSendFailed',
+  interrupted: 'heatInterrupted',
+  notReady: 'heatNotReady',
+  invalid: 'heatInvalid',
+};
 const sampleCounts = [1, 0, 2, 1, 0, 2, 1];
 const demoState = {
   ...client.state, link: 'idle', battery: 82, batteryLive: false,
@@ -246,6 +300,13 @@ function updatePose(state) {
   text('hero-mode', t(label));
 }
 
+function profileDisplay(state) {
+  if (state.profile) return t(state.profile);
+  const slot = heatSlots[state.profileSlot];
+  if (!slot) return '—';
+  return english ? `${t(slot)} slot` : `${t(slot)}槽位`;
+}
+
 function renderDevice() {
   const state = demo ? demoState : client.state;
   const ready = state.link === 'ready';
@@ -275,11 +336,11 @@ function renderDevice() {
   text('connect-label', t(connecting ? 'connecting' : 'connect'));
   show('reconnect', client.supported && !ready && !connecting && !demo && client.hasRememberedDevice);
   show('disconnect', ready);
-  $('refresh').disabled = !ready || state.refreshing;
+  $('refresh').disabled = !ready || state.refreshing || state.profileWriting;
   text('refresh-label', t(state.refreshing ? 'refreshing' : 'refreshHint'));
   text('charge-value', state.charging === null || (!ready && !demo) ? '—' : t(state.charging ? 'charging' : 'notCharging'));
-  text('profile-value', state.profile && (ready || demo) ? t(state.profile) : '—');
-  show('profile-note', ready && Boolean(state.profile) && state.profile !== 'balanced');
+  text('profile-value', ready || demo ? profileDisplay(state) : '—');
+  show('profile-note', ready && !state.profile && Boolean(state.profileSlot));
 
   show('device-info', ready);
   text('model-value', state.model || '—');
@@ -290,7 +351,7 @@ function renderDevice() {
   show('manufacturer-row', Boolean(state.manufacturer));
 
   show('vibrate', typeof client.setVibration === 'function' && ready);
-  $('vibrate').disabled = !ready || state.vibrationBusy || (state.heating && state.vibration !== true);
+  $('vibrate').disabled = !ready || state.vibrationBusy || state.profileWriting || (state.heating && state.vibration !== true);
   text('vibrate-name', t(state.vibration === true ? 'stopVibrate' : 'vibrate'));
   text('vibrate-label', state.vibrationBusy ? t('confirming')
     : state.vibration === true ? t('vibrating') : state.vibration === false ? t('vibrationStopped') : '');
@@ -299,6 +360,136 @@ function renderDevice() {
   show('notice', Boolean(notice));
   $('notice').toggleAttribute('data-error', state.link === 'error' || lastActionFailed);
   if (notice) text('notice', english ? t('errorHelp') : state.error || t('errorHelp'));
+}
+
+function chosenCustomProfile() {
+  return customProfile($('custom-base').value, $('custom-temperature').valueAsNumber, $('custom-duration').valueAsNumber);
+}
+
+function durationLabel(seconds) {
+  return english ? `${seconds} s` : `${seconds} 秒`;
+}
+
+function heatGate(state) {
+  if (demo) return 'heatDemo';
+  if (!client.supported) return globalThis.isSecureContext ? 'unsupportedHelp' : 'insecureHelp';
+  if (state.link !== 'ready') return 'heatConnect';
+  if (state.profileWriting) {
+    const progress = state.profileProgress;
+    return !progress ? 'heatCalibration' : progress.sent < progress.total ? 'heatWrite' : 'heatReadback';
+  }
+  if (state.charging === true) return 'heatUnplug';
+  if (state.heating || state.deviceStatus !== 0) return 'heatWaitIdle';
+  if (state.charging === null) return 'heatChargeUnknown';
+  return state.canWriteProfile ? 'heatReady' : 'heatWait';
+}
+
+function renderHeatCurve(profile) {
+  show('heat-curve', Boolean(profile?.steps.length));
+  const key = profile ? JSON.stringify([profile.steps, english]) : null;
+  if (key === shownHeatCurve) return;
+  shownHeatCurve = key;
+  if (!profile?.steps.length) return;
+  const canvas = $('heat-curve-chart');
+  const context = canvas.getContext('2d');
+  const duration = profile.steps.reduce((sum, step) => sum + step.duration, 0);
+  const maximum = Math.max(...profile.steps.map(step => step.temperature));
+  text('heat-curve-summary', english ? `Max ${maximum} °C · ${durationLabel(duration)}`
+    : `最高设定 ${maximum} °C · 配方时长 ${durationLabel(duration)}`);
+  if (!context) return;
+  const left = 78, top = 14, right = canvas.width - 14, bottom = canvas.height - 42;
+  const x = seconds => left + seconds / duration * (right - left);
+  const y = temperature => bottom - (temperature - 200) / 130 * (bottom - top);
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  context.font = '20px system-ui, sans-serif';
+  context.textBaseline = 'middle';
+  context.strokeStyle = '#39393d';
+  context.fillStyle = '#a5a7aa';
+  for (const temperature of [200, 240, 280, 320]) {
+    const row = y(temperature);
+    context.beginPath();
+    context.moveTo(left, row);
+    context.lineTo(right, row);
+    context.stroke();
+    context.fillText(`${temperature} °C`, 0, row);
+  }
+  context.fillText(durationLabel(0), left, bottom + 23);
+  context.textAlign = 'right';
+  context.fillText(durationLabel(duration), right, bottom + 23);
+  context.textAlign = 'left';
+
+  context.strokeStyle = '#dab574';
+  context.lineWidth = 4;
+  let start = 0;
+  let previous = null;
+  for (const { duration, temperature } of profile.steps) {
+    const end = start + duration;
+    if (temperature > 0) {
+      context.beginPath();
+      context.moveTo(x(start), y(previous ?? temperature));
+      context.lineTo(x(start), y(temperature));
+      context.lineTo(x(end), y(temperature));
+      context.stroke();
+      previous = temperature;
+    } else {
+      context.fillStyle = '#ffffff1c';
+      context.fillRect(x(start), top, x(end) - x(start), bottom - top);
+      previous = null;
+    }
+    start = end;
+  }
+}
+
+function renderHeat() {
+  const state = demo ? demoState : client.state;
+  const ready = state.link === 'ready';
+  const writing = state.profileWriting;
+  const canWrite = ready && !demo && state.canWriteProfile && !writing;
+  const draft = chosenCustomProfile();
+  text('heat-current-profile', ready || demo ? profileDisplay(state) : '—');
+  show('heat-slot-note', ready && !state.profile && Boolean(state.profileSlot));
+  $('heat-refresh').disabled = !ready || state.refreshing || writing;
+  for (const button of document.querySelectorAll('[data-heat-profile]')) {
+    const id = button.dataset.heatProfile;
+    button.setAttribute('aria-pressed', String(id === selectedHeatProfile));
+  }
+
+  $('apply-profile').disabled = !canWrite || !selectedHeatProfile;
+  $('apply-custom').disabled = !canWrite || !draft;
+  show('iqos-note', selectedHeatProfile === 'iqos' && !$('heat-custom').open);
+  text('custom-temperature-value', `${$('custom-temperature').value} °C`);
+  text('custom-duration-value', durationLabel($('custom-duration').valueAsNumber));
+  text('heat-gate', t(heatGate(state)));
+  const progress = state.profileProgress;
+  show('heat-progress', Boolean(writing));
+  if (writing && progress?.total > 0) {
+    $('heat-progress').max = progress.total;
+    $('heat-progress').value = progress.sent;
+  } else {
+    $('heat-progress').removeAttribute('value');
+  }
+
+  const outcome = !demo && !writing
+    ? heatResults[state.profileResult] ?? (ready && heatRequestFailed ? 'heatSendFailed' : null)
+    : null;
+  show('heat-result', Boolean(outcome));
+  $('heat-result').toggleAttribute('data-error', Boolean(outcome) && outcome !== 'heatConfirmed');
+  if (outcome) text('heat-result', t(outcome));
+
+  const chosen = $('heat-custom').open ? draft : HEAT_PROFILES.find(profile => profile.id === selectedHeatProfile);
+  renderHeatCurve(chosen);
+}
+
+async function writeHeat(operation) {
+  if (demo || !client.state.canWriteProfile || client.state.profileWriting) return;
+  heatRequestFailed = false;
+  try {
+    const written = await operation();
+    if (!written && !client.state.profileResult) heatRequestFailed = true;
+  } catch {
+    heatRequestFailed = true;
+  }
+  renderHeat();
 }
 
 function countFor(date) {
@@ -356,6 +547,7 @@ function renderUsage() {
 
 function render() {
   renderDevice();
+  renderHeat();
   renderUsage();
 }
 
@@ -400,6 +592,30 @@ $('accept-connect').addEventListener('click', () => {
 $('consent-dialog').addEventListener('close', () => { pendingAction = null; });
 $('disconnect').addEventListener('click', () => run(() => client.disconnect()));
 $('refresh').addEventListener('click', () => run(() => client.refresh()));
+$('heat-refresh').addEventListener('click', () => run(() => client.refresh()));
+for (const input of [$('custom-temperature'), $('custom-duration')]) {
+  const { min, max } = CUSTOM_LIMITS[input.id.slice('custom-'.length)];
+  input.min = min;
+  input.max = max;
+}
+for (const button of document.querySelectorAll('[data-heat-profile]')) {
+  button.addEventListener('click', () => {
+    selectedHeatProfile = button.dataset.heatProfile;
+    $('heat-custom').open = false;
+    renderHeat();
+  });
+}
+$('apply-profile').addEventListener('click', () => writeHeat(() => client.applyProfile(selectedHeatProfile)));
+$('heat-custom').addEventListener('toggle', renderHeat);
+$('custom-profile').addEventListener('input', renderHeat);
+$('custom-profile').addEventListener('submit', event => {
+  event.preventDefault();
+  const profile = chosenCustomProfile();
+  if (!profile) return;
+  writeHeat(() => client.applyCustom(
+    profile.base, $('custom-temperature').valueAsNumber, $('custom-duration').valueAsNumber
+  ));
+});
 $('vibrate').addEventListener('click', () => run(() => client.setVibration(client.state.vibration !== true)));
 $('demo').addEventListener('click', () => {
   demo = !demo;
