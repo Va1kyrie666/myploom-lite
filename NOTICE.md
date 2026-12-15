@@ -28,14 +28,15 @@
 
 | 本项目文件 | 对应上游 | 移植了什么 |
 |---|---|---|
-| `app/.../ble/PloomModeWriter.kt` | `heating.rs` + `calibration.rs` | `getRes()` 温度→电阻码、`leafletConst()` 映射、`Step`/`Preset` 数据结构、Delicate / Intense / Battery Saver 三条预设的段表与常量（`volts` / `thresholds` / `d4` / `d5`）、38 帧序列的组装 |
-| `app/.../ble/AuraProtocol.kt` | `frame.rs` + `opcode.rs` | `encode()` / `decode()`、命令码常量对象 `Apl` / `Stm`、若干 payload 解析（电量、状态、加热步进、日志计数） |
-| `app/.../core/AppCore.kt` | `session_ops.rs` | 写入事务的编排顺序与回读校验（A3 读槽号、A2 读当前 profile） |
+| `android/app/.../ble/PloomModeWriter.kt` | `heating.rs` + `calibration.rs` | `getRes()` 温度→电阻码、`leafletConst()` 映射、`Step`/`Preset` 数据结构、Delicate / Intense / Battery Saver 三条预设的段表与常量（`volts` / `thresholds` / `d4` / `d5`）、38 帧序列的组装 |
+| `android/app/.../ble/AuraProtocol.kt` | `frame.rs` + `opcode.rs` | `encode()` / `decode()`、命令码常量对象 `Apl` / `Stm`、若干 payload 解析（电量、状态、加热步进、日志计数） |
+| `android/app/.../core/AppCore.kt` | `session_ops.rs` | 写入事务的编排顺序与回读校验（A3 读槽号、A2 读当前 profile） |
+| `ios/MyPloomLite/AuraProtocol.swift`、`HeatProfile.swift`、`AppModel.swift` | 同上 | Swift 帧编解码、预设、标定换算、写入与模式回读 |
+| `h5/aura.mjs` | `frame.rs` + `opcode.rs` | JavaScript 帧编解码、状态与模式查询、震动命令 |
 
 ## 三、与原实现的差异（改动清单）
 
-1. **语言与架构重写**：Rust → Kotlin。上游用 tokio + `btleplug` 做异步 BLE，本项目用 Android 原生
-   `BluetoothGatt` + `Handler` 串行队列，没有一行共享代码。
+1. **语言与架构重写**：上游用 tokio + `btleplug` 做异步 BLE。本项目分别使用 Android 的 `BluetoothGatt`、iOS 的 CoreBluetooth 和浏览器的 Web Bluetooth。
 2. **只保留 AURA 相关子集**：上游同时支持 Ploom X / AURA 等多机型与 CLI/TUI，本项目只实现 AURA
    （Gen4 平台）需要的命令，未移植的参数与命令一律不出现。
 3. **段帧的发送节奏**：上游按异步流式发送；本项目改成单帧写入 + 等 GATT 回调 + 600 ms 看门狗，

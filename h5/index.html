@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111214">
+  <meta name="color-scheme" content="dark">
+  <title>My Ploom Lite</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <symbol id="icon-aura" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="18" rx="4"/><path d="M11 7v4"/></symbol>
+    <symbol id="icon-chart" viewBox="0 0 24 24"><path d="M4 20h16M7 16v-4m5 4V7m5 9V4"/></symbol>
+    <symbol id="icon-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.8 9.4a2.2 2.2 0 1 1 3.1 2l-.9.6v1.5m0 2.9v.1"/></symbol>
+    <symbol id="icon-bluetooth" viewBox="0 0 24 24"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></symbol>
+    <symbol id="icon-refresh" viewBox="0 0 24 24"><path d="M19 10a7 7 0 0 0-12-4L4 9m0-5v5h5m-4 5a7 7 0 0 0 12 4l3-3m0 5v-5h-5"/></symbol>
+    <symbol id="icon-vibrate" viewBox="0 0 24 24"><path d="M3 10v4m4-7v10m5-14v18m5-14v10m4-7v4"/></symbol>
+    <symbol id="icon-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="icon-plug" viewBox="0 0 24 24"><path d="M9 4v4m6-4v4M7 8h10v3a5 5 0 0 1-10 0Zm5 8v4"/></symbol>
+    <symbol id="icon-flame" viewBox="0 0 24 24"><path d="M12 21a6 6 0 0 0 6-6c0-4-3-6-5-9 0 3-1 5-3 6 0-2-1-3-2-4-2 4-2 5-2 7a6 6 0 0 0 6 6Z"/></symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="icon-play" viewBox="0 0 24 24"><path d="m9 5 11 7-11 7z"/></symbol>
+  </svg>
+  <header class="site-header">
+    <a class="brand" href="#device" aria-label="My Ploom Lite">
+      <span class="brand-mark"><svg><use href="#icon-aura"></use></svg></span>
+      My Ploom Lite
+    </a>
+    <nav class="site-nav" aria-label="页面导航" data-aria="navigation">
+      <a href="#device" data-tab="device"><svg><use href="#icon-aura"></use></svg><span data-text="device">设备</span></a>
+      <a href="#usage" data-tab="usage"><svg><use href="#icon-chart"></use></svg><span data-text="usage">统计</span></a>
+      <a href="#guide" data-tab="guide"><svg><use href="#icon-help"></use></svg><span data-text="guide">连接指南</span></a>
+    </nav>
+    <button id="language" type="button" class="language" aria-label="Switch to English">EN</button>
+  </header>
+  <main>
+    <noscript><p class="card">请启用 JavaScript 以使用设备连接和本地统计。 Enable JavaScript to use My Ploom Lite.</p></noscript>
+    <section id="device-panel" data-page="device" aria-labelledby="device-title">
+      <header class="page-heading">
+        <div>
+          <h1 id="device-title">Ploom AURA</h1>
+          <p id="device-caption" data-text="deviceCaption">设备状态与外观</p>
+        </div>
+        <span class="connection-badge" id="connection-badge" role="status"><i></i><span id="connection-text">未连接</span></span>
+      </header>
+      <div class="device-layout">
+        <article class="card hero">
+          <div class="hero-content">
+            <span class="mini-badge" id="hero-mode">待连接</span>
+            <div class="battery-readout">
+              <span id="battery-value">—</span><span class="battery-percent" id="battery-unit" hidden>%</span>
+            </div>
+            <p class="battery-label" id="battery-label">电量未读取</p>
+            <button class="text-button pose-button" id="pose-button" type="button">
+              <svg><use href="#icon-refresh"></use></svg><span data-text="previewPose">切换姿态预览</span>
+            </button>
+          </div>
+          <div class="hero-visual" id="hero-visual" aria-hidden="true">
+            <div class="charge-glow"></div>
+            <div class="device-render" id="device-render">
+              <img id="hero-art" src="./assets/aura-closed.webp" alt="" width="560" height="1753" fetchpriority="high">
+              <div class="shell-finish"></div>
+              <div class="charge-trace"></div>
+            </div>
+          </div>
+        </article>
+        <article class="card link-card">
+          <div>
+            <h2 data-text="connectionHeading">蓝牙连接</h2>
+            <p id="link-help"></p>
+          </div>
+          <div class="link-actions">
+            <button class="primary-button" id="connect" type="button" hidden>
+              <svg><use href="#icon-bluetooth"></use></svg><span id="connect-label" data-text="connect">连接 AURA</span>
+            </button>
+            <button class="secondary-button" id="reconnect" type="button" data-text="reconnect" hidden>重新连接</button>
+            <button class="secondary-button" id="disconnect" type="button" data-text="disconnect" hidden>断开连接</button>
+            <button class="secondary-button" id="demo" type="button">
+              <svg><use href="#icon-play"></use></svg><span id="demo-label" data-text="demo">查看演示</span>
+            </button>
+          </div>
+          <a class="guide-link" href="#guide"><span data-text="pairGuide">打开配对指南</span><svg><use href="#icon-chevron"></use></svg></a>
+        </article>
+        <article class="card details">
+          <div class="detail">
+            <svg><use href="#icon-plug"></use></svg>
+            <div><span data-text="charge">充电状态</span><strong id="charge-value">—</strong></div>
+          </div>
+          <div class="detail">
+            <svg><use href="#icon-flame"></use></svg>
+            <div><span data-text="profile">加热模式</span><strong id="profile-value">—</strong><small id="profile-note" data-text="profileNote" hidden>槽位中的实际配方无法确认。</small></div>
+          </div>
+        </article>
+        <div class="device-actions">
+          <button class="card action-card" id="colors" type="button">
+            <span class="color-swath" id="color-chip"></span>
+            <span><strong data-text="colors">机身颜色</strong><small id="color-name">月光银</small></span>
+            <svg><use href="#icon-chevron"></use></svg>
+          </button>
+          <button class="card action-card" id="refresh" type="button" disabled>
+            <svg class="action-glyph"><use href="#icon-refresh"></use></svg>
+            <span><strong data-text="refresh">刷新状态</strong><small id="refresh-label"></small></span>
+          </button>
+          <button class="card action-card" id="vibrate" type="button" hidden>
+            <svg class="action-glyph"><use href="#icon-vibrate"></use></svg>
+            <span><strong id="vibrate-name" data-text="vibrate">震动找机</strong><small id="vibrate-label"></small></span>
+          </button>
+        </div>
+        <article class="card device-info" id="device-info" hidden>
+          <h2 data-text="deviceInfo">设备信息</h2>
+          <dl>
+            <div><dt data-text="model">型号</dt><dd id="model-value">—</dd></div>
+            <div><dt data-text="firmware">固件版本</dt><dd id="firmware-value">—</dd></div>
+            <div id="software-row" hidden><dt data-text="software">软件版本</dt><dd id="software-value">—</dd></div>
+            <div id="manufacturer-row" hidden><dt data-text="manufacturer">制造商</dt><dd id="manufacturer-value">—</dd></div>
+          </dl>
+        </article>
+      </div>
+      <p id="notice" class="notice" role="status" hidden></p>
+    </section>
+    <section id="usage-panel" data-page="usage" aria-labelledby="usage-title" hidden>
+      <header class="page-heading">
+        <div><h1 id="usage-title" data-text="usageTitle">使用统计</h1><p data-text="usageCaption">最近七天的加热记录</p></div>
+        <span class="connection-badge demo" id="usage-demo" hidden><i></i><span data-text="demoBadge">演示数据</span></span>
+      </header>
+      <div class="usage-layout">
+        <article class="card usage-card">
+          <header>
+            <div><h2 data-text="week">最近 7 天</h2><p class="session-total" id="week-total">0</p><p data-text="completed">已完成加热</p></div>
+            <span class="card-glyph"><svg><use href="#icon-chart"></use></svg></span>
+          </header>
+          <div class="week-chart" id="week-chart" aria-hidden="true"></div>
+          <p id="week-empty" data-text="weekEmpty" class="empty-state">本浏览器还没有记录到完整加热。</p>
+        </article>
+        <article class="card daily-card">
+          <h2 data-text="daily">每日明细</h2>
+          <ol id="day-list" class="day-list"></ol>
+        </article>
+      </div>
+      <p id="usage-source" class="usage-note"></p>
+    </section>
+    <section id="guide-panel" data-page="guide" aria-labelledby="guide-title" hidden>
+      <header class="page-heading"><div><h1 id="guide-title" data-text="pairGuideTitle">连接指南</h1><p data-text="pairGuideCaption">让浏览器找到你的 AURA</p></div></header>
+      <article class="card guide-card">
+        <ol class="pair-steps">
+          <li><div><h2 data-text="guideClose">先合上滑盖</h2><p data-text="guideCloseDetail">确认设备有电并拔掉充电线，合上滑盖后留意白灯。</p></div></li>
+          <li><div><h2 data-text="guideBlue">按住白灯下方约 5–10 秒</h2><p data-text="guideBlueDetail">趁白灯还亮着按住实体按键，看到蓝灯慢闪后松手。</p></div></li>
+          <li><div><h2 data-text="guideChoose">在浏览器中选择 AURA</h2><p data-text="guideChooseDetail">返回设备页，点「连接 AURA」，从系统弹窗选中设备。</p></div></li>
+        </ol>
+        <a href="#device" class="primary-button" data-text="goDevice">返回设备页</a>
+      </article>
+      <p class="usage-note" id="guide-support"></p>
+    </section>
+    <footer id="footer" data-text="footer">非官方客户端 · 使用记录保留在此浏览器</footer>
+  </main>
+  <dialog id="color-dialog" aria-labelledby="color-title">
+    <header>
+      <h2 id="color-title" data-text="colors">机身颜色</h2>
+      <form method="dialog"><button class="icon-button" aria-label="关闭" data-aria="close"><svg><use href="#icon-close"></use></svg></button></form>
+    </header>
+    <div id="color-list" class="color-list"></div>
+  </dialog>
+  <dialog id="consent-dialog" aria-labelledby="consent-title">
+    <header>
+      <h2 id="consent-title" data-text="consentTitle">连接确认</h2>
+      <form method="dialog"><button class="icon-button" aria-label="关闭" data-aria="close"><svg><use href="#icon-close"></use></svg></button></form>
+    </header>
+    <p data-text="consentText">我已年满 20 岁，并且是这台 Ploom AURA 的合法所有人。</p>
+    <button class="primary-button" id="accept-connect" type="button" data-text="acceptConnect">确认并选择设备</button>
+  </dialog>
+</body>
+</html>

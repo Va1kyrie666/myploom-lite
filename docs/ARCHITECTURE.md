@@ -23,7 +23,7 @@
 ## 2. 目录结构
 
 ```
-app/src/main/java/com/va1kyrie/myploomlite/
+android/app/src/main/java/com/va1kyrie/myploomlite/
 ├── MainActivity.kt            入口：主题、状态初始化、通知权限
 ├── core/
 │   ├── AppCore.kt             单例门面：持有状态 + 传输，编排所有协议动作
@@ -93,37 +93,38 @@ app/src/main/java/com/va1kyrie/myploomlite/
 
 ## 4. 写入事务（最关键的一条链路）
 
-`AppCore.writeMode(preset)` 分四段：
+`AppCore.writeMode(preset)` 和 `AppCore.activateFactoryMode()` 使用同一组提交与回读状态：
 
 ```
-0) 前置：state.profileValues 不足 16 个值 → 先发 A5 读标定表（最多重试 2 次）
-1) 组装：PloomModeWriter.frames(preset, masters) → List<ByteArray>（38 帧）
+0) 前置：写入预设时，读取当前连接的 A5 标定表（20 个值，最多请求两次）
+1) 组装：PloomModeWriter.frames(preset, masters) → List<ByteArray>（38 帧）；切回出厂只发 A4 00
          - 第 0 段带 0x01 前缀，每段以 0xFF 结尾
          - 0xCB 的 leaflet 由 masters[7] 决定；映射不到直接拒绝
-2) 发送：Handler.postDelayed(60ms × i)，每帧写完更新 state.modeWriteProgress
-3) 校验：1.5s 后发 A3（读槽号）、再 1.2s 发 A2（读当前 profile），
-         结果写进 state.profNumRaw / lastProfAck
+2) 发送：按原有 60ms 间隔将帧加入 GATT 写入队列
+3) 校验：收到 A4 的受理回执后，用 A2 读取生效来源；已下载配方生效时，再用 A3 校验槽号
 ```
 
-写入门控：`state.modeWriting` 为真时拒绝重入；界面在写入期间禁用所有档位。
-
-界面进度由 `modeWriteProgress / modeWriteTotal` 驱动，不依赖帧日志。
+握手发出后才开放模式操作，读写期间禁用重复操作。请求帧完成 GATT 发送后才开始计算设备回应超时。
+确认生效后持久化写入记录。断开连接时取消待发送帧和回读，清理当前连接的标定及模式状态。
 
 ---
 
 ## 5. 状态机：连接与设备姿态
 
-`deviceState` 来自 `0x3D`（设备状态变化）与 `0x33`：
+`deviceState` 来自 `0x31` 的最高有效状态位，`0x00` 和 `0x40` 均归一为待机。
 
 | 值 | 含义 | 设备视图 |
 |---|---|---|
 | 0 | 待机 | 合盖 |
-| 1 | 开盖 | 开盖 |
-| 2 | 已插烟弹 | 合盖 |
-| 4 | 加热中 | 合盖 + HEATING 角标 |
+| 1 | 自动加热触发 | 开盖 |
+| 2 | 预热中 | 合盖 |
+| 4 | 使用中 | 合盖 + HEATING 角标 |
+| 8 | 进入充电 | 充电外观 |
 
-充电态来自 `0x34`（非 0 = 充电中），优先级高于设备姿态：
-`charging → CHARGING`，其次 `deviceState == 1 → OPEN`，其余 `CLOSED`。
+当前 BLE 会话从 `0x34` 的第二个数据字节确认充电状态（0–6 接入充电线，7 未接入）。
+`0x31` 的状态 8 也能确认进入充电。短帧、未知模式和其余 `0x31` 状态不改变充电状态，断开蓝牙后重置为未知。
+自动姿态在确认充电时使用 `CHARGING`，其次 `deviceState == 1 → OPEN`，其余 `CLOSED`。
+[充电推送与状态依据](https://github.com/buttovvskiii/ploom-rs/blob/ddf543f5145073db5ba26ba923b912983ea156d0/docs/PROTOCOL.md#10-charging-detection)
 
 ---
 
@@ -131,11 +132,12 @@ app/src/main/java/com/va1kyrie/myploomlite/
 
 | 功能 | 实现要点 |
 |---|---|
-| 电量 / 可抽支数 | `0x0A` 回 16 位百分比；支数按当前档位的每仓支数估算 |
-| 电池健康 | `0x0B` 返回 0–100，≥90 判良好 |
-| 设备锁 | `setLock()` 发锁命令；界面显示"解锁后 15 分钟自动上锁" |
-| 找烟杆 | 轮询 `RSSI_REQ`，链路 RSSI 每 0.5 s 刷新，雷达图按 dBm 强弱提示远近；振铃命令未验证 |
-| 加热记录 | 监听状态/步进变化，本地生成时间线（开始、逐步进、结束、峰值步进） |
+| 电量 / 可抽支数 | 用标准 BLE 电量特征或 `0x3C` 确认百分比。读取失败显示未知或上次同步值 |
+| 电池健康 | `0x33` 返回 0–100，≥90 判良好 |
+| 设备锁 | 通过机身操作。锁图案上报无法确认当前是否锁定 |
+| 震动找机 | 发送 `0x79` 启停烟杆震动和闪灯，根据 `0x7A` 显示状态。关闭弹窗或 30 秒后请求停止。链路 RSSI 提供辅助定位 |
+| 加热记录 | 按设备状态及步进生成时间线，本机保留最近 8 条。断连或进程退出中断的记录标为不完整 |
+| 七天使用统计 | 同一真实连接中确认进入使用并回到待机后，按手机上的完成日期记一次 |
 | 自动观测 | 冷机采样 → 检测到加热 → 采集 → 结束后把报告复制到剪贴板 |
 | 固件 | 只读 `0x2A28` 版本 + 五项升级前检查；升级流程未实现 |
 | 桌面小组件 | 直接读 `SharedPreferences`，不依赖 Compose |
@@ -182,8 +184,8 @@ fun s(zh: String, en: String) = if (Lang.en) en else zh
 
 ## 10. 已知限制
 
-1. 配方写入依赖设备回读的标定表（A5），冷启动后第一次写入会多花约 2.6 秒。
-2. 负温度段（-220 / -245 / -255）是设备标志位，界面统一标成"冷却/标志段"，不做语义还原。
+1. 配方写入依赖当前连接的标定表（A5），首次写入时会等待设备回读。
+2. 负温度段（-220 / -245 / -255）是设备标志位，界面按对应时长标出冷却或换段区间。纵轴以 °C 显示有正温度设定的区段。
 3. 自定义曲线只改"保持段"，其余段沿用基底预设；超出 240–320 °C / 30–255 s 会被夹紧。
 4. 固件升级只有检查与前置条件，没有写入实现。
-5. 振铃（找烟杆发声）命令未验证，设备不会响，只有 RSSI 提示。
+5. 震动找机会等待设备上报状态，超时时显示未确认。
